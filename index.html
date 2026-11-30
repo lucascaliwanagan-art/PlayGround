@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>Claybound Valley</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#bde0cf;font-family:Trebuchet MS,system-ui,sans-serif;touch-action:none;user-select:none}canvas{display:block;width:100%;height:100%}.hud{position:absolute;left:18px;top:15px;color:#fff;text-shadow:0 2px 0 #7f9f83,0 3px 8px #5d806a;pointer-events:none}.brand{font-weight:900;font-size:19px;letter-spacing:.5px}.brand em{color:#ffe39b;font-style:normal}.stats{display:flex;gap:8px;margin-top:8px}.pill{height:38px;min-width:92px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 13px;border-radius:18px;background:rgba(99,137,112,.72);box-shadow:inset 0 2px 2px rgba(255,255,255,.28),0 5px 12px rgba(63,111,82,.18);font-weight:900}.gem{width:21px;height:21px;background:#9ae4d3;transform:rotate(45deg);border-radius:5px;box-shadow:inset 3px 3px 4px rgba(255,255,255,.55),0 2px 0 #68ae9e}.heart{color:#ff8b7b;font-size:19px}.controls{position:absolute;inset:auto 22px 24px;display:flex;justify-content:space-between;pointer-events:none}.group{display:flex;gap:10px}.btn{pointer-events:auto;width:68px;height:68px;border:0;border-radius:50%;background:rgba(244,239,209,.88);box-shadow:inset 0 5px 8px rgba(255,255,255,.75),0 7px 0 rgba(111,143,112,.55),0 10px 18px rgba(72,108,83,.18);color:#668f72;font-size:30px;font-weight:900;display:grid;place-items:center}.btn:active,.btn.down{transform:translateY(5px);box-shadow:inset 0 3px 6px rgba(255,255,255,.65),0 2px 0 rgba(111,143,112,.55)}.jump{width:76px;height:76px;background:rgba(255,228,155,.94);color:#c89c50;font-size:27px}.toast{position:absolute;left:50%;top:20%;transform:translate(-50%,-20px);padding:12px 18px;border-radius:18px;background:rgba(255,244,207,.94);color:#69866e;font-weight:900;opacity:0;transition:.35s;box-shadow:0 8px 20px rgba(70,111,82,.15)}.toast.show{opacity:1;transform:translate(-50%,0)}.intro{position:absolute;inset:0;display:grid;place-items:center;background:rgba(178,215,197,.28);transition:.4s}.intro.off{opacity:0;pointer-events:none}.card{width:min(410px,calc(100% - 40px));padding:30px;text-align:center;border-radius:34px;background:rgba(238,237,210,.94);box-shadow:inset 0 4px 10px #fff,0 18px 40px rgba(63,109,82,.22);color:#66866d}.card h1{margin:8px 0 4px;font-size:36px}.card p{margin:8px 0 18px}.play{border:0;border-radius:22px;padding:15px 34px;background:#75a889;color:white;font-weight:900;font-size:18px;box-shadow:inset 0 4px 5px rgba(255,255,255,.25),0 7px 0 #57866d}.play:active{transform:translateY(4px);box-shadow:inset 0 3px 5px rgba(255,255,255,.25),0 3px 0 #57866d}@media(pointer:fine){.controls{opacity:.48}.btn{width:62px;height:62px}}@media(max-width:700px){.hud{left:10px;top:8px}.brand{font-size:15px}.stats{margin-top:5px}.pill{height:32px;min-width:70px;font-size:13px;padding:0 9px}.controls{inset:auto 12px 12px}.btn{width:60px;height:60px}.jump{width:66px;height:66px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud"><div class="brand">CLAYBOUND <em>VALLEY</em></div><div class="stats"><div class="pill"><span class="gem"></span><span id="gems">0 / 6</span></div><div class="pill"><span class="heart">♥</span><span id="lives">3</span></div></div></div>
+<div class="toast" id="toast">Checkpoint!</div>
+<div class="controls"><div class="group"><button class="btn" id="left" aria-label="Move left">‹</button><button class="btn" id="right" aria-label="Move right">›</button></div><button class="btn jump" id="jump" aria-label="Jump">↑</button></div>
+<div class="intro" id="intro"><div class="card"><div style="font-size:44px">☁</div><h1>Claybound</h1><p>Gather moon-gems and cross the valley.</p><button class="play" id="play">Play</button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={left:false,right:false,jump:false};
+for(const [id,key] of [['left','left'],['right','right'],['jump','jump']]){const b=document.getElementByById(id);for(const ev of ['pointerdown','pointerenter'])b.addEventListener(ev,e=>{if(ev==='pointerdown')e.preventPreventDefault&&e.preventPreventDefault();keys[key]=true;b.classList.add('down')});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{keys[key]=false;b.classList.remove('down')})}
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')keys.jump=true;if(e.key==='r')reset()});addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false;if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')keys.jump=false});
+let active=false,gems=0,lives=3,won=false,shake=0,camera=0,last=0;
+const ground=()=>H*0.77;const player={x:100,y:100,vx:0,vy:0,w:38,h:48,on:false,face:1,checkpointX:100};
+const platforms=[{x:-100,y:.77,w:520,h:300},{x:500,y:.69,w:250,h:300},{x:830,y:.77,w:330,h:300},{x:1280,y:.65,w:280,h:300},{x:1650,y:.74,w:520,h:300},{x:2290,y:.64,w:280,h:300},{x:2690,y:.76,w:480,h:300},{x:3290,y:.67,w:650,h:300}];
+const gemPos=[[330,.60],[610,.52],[900,.60],[1370,.48],[1810,.57],[2390,.47],[2870,.58],[3480,.50]];
+let gemItems=gemPos.map((g,i)=>({x:g[0],y:0,got:false,i,base:g[1]})),checkpoint={x:2180,y:0,got:false};
+const spikes=[[760,.77],[1240,.77],[2110,.77],[3160,.77]];
+let enemies=[{x:1120,y:0,v:60,min:850,max:1270,dir:1},{x:1740,y:0,v:48,min:1660,max:2090,dir:-1},{x:3000,y:0,v:70,min:2700,max:3200,dir:1}];
+function reset(){player.x=player.checkpointX;player.y=ground()-60;player.vx=0;player.vy=0;camera=Math.max(0,player.x-W*.35)}
+function resetAll(){gems=0;lives=3;won=false;player.checkpointX=100;gemItems.forEach(g=>g.got=false);checkpoint.got=false;reset();document.getElementById('gems').textContent='0 / 6'}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)}
+document.getElementById('play').onclick=()=>{document.getElementById('intro').classList.add('off');active=true;resetAll();last=performance.now()};
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function ellipse(x,y,w,h,c){ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
+function drawCloud(x,y,s){ctx.save();ctx.globalAlpha=.72;ctx.fillStyle='#f5f0d5';ellipse(x,y,s*.5,s*.22,'#f5f0d5');ellipse(x-s*.25,y+s*.03,s*.28,s*.14,'#f5f0d5');ellipse(x+s*.25,y+s*.03,s*.32,s*.15,'#f5f0d5');ctx.restore()}
+function update(dt){if(!active||won)return;const accel=1400,friction=.82;let target=(keys.right?1:0)-(keys.left?1:0);if(target){player.vx+=target*accel*dt;player.face=target}else player.vx*=Math.pow(friction,dt*60);player.vx=Math.max(-260,Math.min(260,player.vx));if(keys.jump&&player.on){player.vy=-520;player.on=false}player.vy+=1200*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;player.on=false;
+for(const p of platforms){const py=p.y*H;let px=p.x-camera*.18;p.x;const screenTop=py;if(player.x+player.w>p.x-camera&&player.x<p.x+p.w-camera&&player.vy>=0&&player.y+player.h>=py&&player.y+player.h-py<Math.max(30,player.vy*dt+20)){player.y=py-player.h;player.vy=0;player.on=true}}
+// Hills/world are fixed in world coordinates
+if(player.y>H+100)hurt();if(player.x<0)player.x=0;if(player.x>3730){won=true;toast('Valley complete!');setTimeout(()=>active=false,100)}
+for(const g of gemItems){g.y=g.base*H;let gx=g.x-camera;if(player.x+player.w>g.x&&player.x<g.x+24&&player.y+player.h>g.y&&player.y<g.y+28&&!g.got){g.got=true;gems++;document.getElementById('gems').textContent=gems+' / 6';if(gems===6)toast('All moon-gems!')}}
+if(!checkpoint.got&&player.x>2180&&player.x<2230){checkpoint.got=true;player.checkpointX=2180;toast('Checkpoint!')}
+for(const s of spikes){const sx=s[0],sy=s[1]*H;if(player.x+player.w>sx&&player.x<sx+50&&player.y+player.h>sy-28&&player.y<sy)hurt()}
+for(const e of enemies){e.x+=e.v*e.dir*dt;if(e.x<e.min||e.x>e.max)e.dir*=-1;e.y=(ground()-18);if(player.x+player.w>e.x&&player.x<e.x+42&&player.y+player.h>e.y&&player.y<e.y+40)hurt()}
+camera+=(Math.max(0,Math.min(3600-W,player.x-W*.38))-camera)*Math.min(1,dt*3);shake*=.85}
+function hurt(){lives--;document.getElementById('lives').textContent=lives;shake=12;if(lives<=0){lives=3;gems=0;gemItems.forEach(g=>g.got=false);document.getElementById('lives').textContent=3;document.getElementById('gems').textContent='0 / 6';player.checkpointX=100;toast('Try again!')}reset()}
+function draw(){ctx.clearRect(0,0,W,H);ctx.save();if(shake)ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+// sky
+let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#b9dcd2');sky.addColorStop(.75,'#dce8c6');sky.addColorStop(1,'#eef0ca');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);drawCloud(180-camera*.08,120,140);drawCloud(620-camera*.08,100,110);drawCloud(1050-camera*.08,150,170);drawCloud(1520-camera*.08,90,130);drawCloud(2050-camera*.08,145,180);
+// distant hills
+ctx.fillStyle='#a7c5ad';ctx.beginPath();ctx.moveTo(0,H*.74);for(let x=-200;x<W+300;x+=220){let wx=x+((camera*.18)%220)-220;ctx.quadraticCurveTo(wx+110,H*.44+Math.sin(x*.01)*45,wx+220,H*.74)}ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();ctx.fillStyle='#91b49a';ctx.beginPath();ctx.moveTo(0,H*.82);for(let x=-180;x<W+260;x+=280){let wx=x+((camera*.28)%280)-280;ctx.quadraticCurveTo(wx+140,H*.56+Math.cos(x*.01)*35,wx+280,H*.82)}ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+// platforms
+for(const p of platforms){let x=p.x-camera,y=p.y*H,w=p.w;if(x+w<0||x>W)continue;ctx.fillStyle='rgba(91,132,101,.18)';ctx.fillRect(x-8,y+12,w+16,p.h);ctx.fillStyle='#94ad78';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w-10,y+22);ctx.quadraticCurveTo(x+w*.7,y+32,x+w*.5,y+24);ctx.quadraticCurveTo(x+w*.25,y+14,x,y+22);ctx.closePath();ctx.fill();ctx.fillStyle='#c8b98d';roundRect(x,y-12,w,28,12);ctx.fill();ctx.fillStyle='#e1d3a6';roundRect(x+5,y-9,w-10,12,7);ctx.fill();ctx.fillStyle='#708e63';for(let i=12;i<w;i+=38){ctx.beginPath();ctx.moveTo(x+i,y+16);ctx.quadraticCurveTo(x+i+8,y+24,x+i+16,y+16);ctx.lineTo(x+i+18,y+32);ctx.lineTo(x+i+5,y+32);ctx.fill()}}
+// checkpoints
+let cx=2180-camera;if(cx>-30&&cx<W+30){ctx.fillStyle='#7f9a69';ctx.fillRect(cx,yFor(0)-95,8,95);ctx.fillStyle=checkpoint.got?'#9ee0b7':'#e9dda9';ctx.beginPath();ctx.moveTo(cx+8,yFor(0)-95);ctx.quadraticCurveTo(cx+55,yFor(0)-115,cx+70,yFor(0)-85);ctx.quadraticCurveTo(cx+38,yFor(0)-64,cx+8,yFor(0)-72);ctx.fill()}
+// gems
+for(const g of gemItems){if(g.got)continue;let x=g.x-camera,y=g.y;if(x<-30||x>W+30)continue;ctx.save();ctx.translate(x+12,y+14);ctx.rotate(Math.PI/4);ctx.fillStyle='#83cdbb';roundRect(-10,-10,20,20,5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.moveTo(-8,-8);ctx.lineTo(1,-8);ctx.lineTo(-8,1);ctx.fill();ctx.restore()}
+// spikes
+for(const s of spikes){let x=s[0]-camera,y=s[1]*H;if(x<-60||x>W+60)continue;ctx.fillStyle='#7f9277';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(x+i*18,y);ctx.lineTo(x+9+i*18,y-28);ctx.lineTo(x+18+i*18,y);ctx.fill()}}
+// enemies
+for(const e of enemies){let x=e.x-camera,y=e.y;if(x<-50||x>W+50)continue;ctx.fillStyle='#6d7c64';ellipse(x+21,y+24,22,15,'#7f8e72');ctx.fillStyle='#d9b08a';ellipse(x+21,y+12,18,18,'#c68d74');ctx.fillStyle='#4f5d50';ellipse(x+15,y+10,3,4,'#4f5d50');ellipse(x+27,y+10,3,4,'#4f5d50')}
+// player
+let px=player.x-camera,py=player.y;ctx.save();ctx.translate(px+player.w/2,py+player.h/2);if(player.face<0)ctx.scale(-1,1);ctx.fillStyle='rgba(68,102,76,.2)';ellipse(0,25,24,7,'rgba(68,102,76,.18)');ctx.fillStyle='#e79a78';roundRect(-19,-24,38,48,15);ctx.fill();ctx.fillStyle='#f1b393';roundRect(-14,-19,28,20,10);ctx.fill();ctx.fillStyle='#66866a';roundRect(-19,8,38,17,7);ctx.fill();ctx.fillStyle='#4d6854';ellipse(-6,-5,3,4,'#4d6854');ellipse(8,-5,3,4,'#4d6854');ctx.fillStyle='#5b745f';ctx.beginPath();ctx.moveTo(-19,23);ctx.lineTo(-29,32);ctx.lineTo(-7,29);ctx.fill();ctx.beginPath();ctx.moveTo(19,23);ctx.lineTo(29,32);ctx.lineTo(7,29);ctx.fill();ctx.restore();
+if(won){ctx.fillStyle='rgba(92,126,98,.25)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#f6efca';roundRect(W/2-150,H/2-70,300,140,28);ctx.fill();ctx.fillStyle='#66866d';ctx.font='900 32px Trebuchet MS';ctx.textAlign='center';ctx.fillText('Valley complete!',W/2,H/2-10);ctx.font='16px Trebuchet MS';ctx.fillText(gems+' moon-gems found',W/2,H/2+25)}ctx.restore()}
+function yFor(r){return ground()}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}resetAll();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
